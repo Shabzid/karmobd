@@ -61,6 +61,13 @@ if ($checkStmt->num_rows === 0) {
 }
 $checkStmt->close();
 
+// Block check: either side blocked the other
+$conn->query("CREATE TABLE IF NOT EXISTS blocked_users (blocker_id INT NOT NULL, blocked_id INT NOT NULL, created_at DATETIME DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (blocker_id, blocked_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+$blk = $conn->prepare("SELECT 1 FROM blocked_users WHERE (blocker_id = ? AND blocked_id = ?) OR (blocker_id = ? AND blocked_id = ?) LIMIT 1");
+$blk->bind_param("iiii", $sender_id, $receiver_id, $receiver_id, $sender_id); $blk->execute(); $blk->store_result();
+if ($blk->num_rows > 0) { echo json_encode(["success"=>false,"error"=>"blocked","message"=>"Messaging is blocked between you and this user."]); $blk->close(); exit(); }
+$blk->close();
+
 // Ensure messages table exists
 $conn->query("CREATE TABLE IF NOT EXISTS messages (
     message_id   INT AUTO_INCREMENT PRIMARY KEY,
@@ -79,6 +86,15 @@ $stmt = $conn->prepare("INSERT INTO messages (sender_id, receiver_id, job_id, co
 $stmt->bind_param("iiis", $sender_id, $receiver_id, $job_id, $content);
 
 if ($stmt->execute()) {
+    /* Notify the receiver (in-app notification) */
+    $conn->query("CREATE TABLE IF NOT EXISTS notifications (notification_id INT AUTO_INCREMENT PRIMARY KEY, user_id INT NOT NULL, type VARCHAR(40) NOT NULL, title VARCHAR(200) NOT NULL, body TEXT, job_id INT, is_read TINYINT(1) DEFAULT 0, created_at DATETIME DEFAULT CURRENT_TIMESTAMP, INDEX idx_notifications_user (user_id, is_read)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $who = $conn->prepare("SELECT name FROM users WHERE user_id = ? LIMIT 1");
+    $who->bind_param("i", $sender_id); $who->execute();
+    $sender_name = $who->get_result()->fetch_assoc()['name'] ?? 'Someone'; $who->close();
+    $title = "New message from " . $sender_name;
+    $note = $conn->prepare("INSERT INTO notifications (user_id, type, title, body, job_id) VALUES (?, 'message', ?, ?, ?)");
+    $note->bind_param("issi", $receiver_id, $title, $content, $job_id);
+    $note->execute(); $note->close();
     echo json_encode([
         "success"    => true,
         "message_id" => $stmt->insert_id,

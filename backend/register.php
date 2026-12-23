@@ -17,6 +17,10 @@ $phone = trim($_POST['phone'] ?? '');
 $pw    = $_POST['password']   ?? '';
 $age   = intval($_POST['age'] ?? 0);
 $role  = $_POST['role']       ?? 'teen';
+$dob   = trim($_POST['date_of_birth'] ?? '');
+$guardian_name    = trim($_POST['guardian_name'] ?? '');
+$guardian_phone   = trim($_POST['guardian_phone'] ?? '');
+$guardian_consent = intval($_POST['guardian_consent'] ?? 0) === 1 ? 1 : 0;
 
 /* ── Validate ─────────────────────────────────── */
 if (empty($name) || empty($email) || empty($pw)) {
@@ -36,6 +40,29 @@ if (strlen($pw) < 8) {
 
 $role = in_array($role, ['teen', 'employer']) ? $role : 'teen';
 
+/* ── Age verification & guardian consent ──────── */
+if ($dob !== '') {
+    $birth = DateTime::createFromFormat('Y-m-d', $dob);
+    if (!$birth || $birth->format('Y-m-d') !== $dob) {
+        echo json_encode(["success" => false, "message" => "Please enter a valid date of birth."]);
+        exit();
+    }
+    $age = $birth->diff(new DateTime('today'))->y;
+}
+if ($role === 'teen') {
+    if ($age < 13 || $age > 19) {
+        echo json_encode(["success" => false, "message" => "Teen accounts are for ages 13-19. Please check your date of birth."]);
+        exit();
+    }
+    if ($age < 18 && ($guardian_name === '' || strlen(preg_replace('/\D/', '', $guardian_phone)) < 11 || $guardian_consent !== 1)) {
+        echo json_encode(["success" => false, "message" => "Under-18 accounts need a guardian's name, phone number, and consent."]);
+        exit();
+    }
+} elseif ($age > 0 && $age < 18) {
+    echo json_encode(["success" => false, "message" => "Employer accounts must be 18 or older."]);
+    exit();
+}
+
 /* ── Check duplicate email (prepared statement) ── */
 $check = $conn->prepare("SELECT user_id FROM users WHERE email = ?");
 $check->bind_param("s", $email);
@@ -52,8 +79,13 @@ $check->close();
 /* ── Hash password & insert ──────────────────── */
 $hashed = password_hash($pw, PASSWORD_DEFAULT);
 
-$stmt = $conn->prepare("INSERT INTO users (name, email, phone, password, age, role) VALUES (?, ?, ?, ?, ?, ?)");
-$stmt->bind_param("ssssis", $name, $email, $phone, $hashed, $age, $role);
+/* Add safety columns on older databases (ignored if they already exist) */
+foreach (["date_of_birth DATE", "guardian_name VARCHAR(100)", "guardian_phone VARCHAR(30)", "guardian_consent TINYINT(1) DEFAULT 0"] as $col) {
+    @$conn->query("ALTER TABLE users ADD COLUMN $col");
+}
+$dob_value = $dob !== '' ? $dob : null;
+$stmt = $conn->prepare("INSERT INTO users (name, email, phone, password, age, role, date_of_birth, guardian_name, guardian_phone, guardian_consent) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+$stmt->bind_param("ssssissssi", $name, $email, $phone, $hashed, $age, $role, $dob_value, $guardian_name, $guardian_phone, $guardian_consent);
 
 if ($stmt->execute()) {
     echo json_encode(["success" => true, "message" => "User Registered Successfully"]);
