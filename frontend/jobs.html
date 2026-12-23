@@ -602,7 +602,7 @@ function applyFilters() {
   filteredJobs = allJobs.filter(j => {
     if (currentCat && !(j.category||'').toLowerCase().includes(currentCat.toLowerCase())) return false;
     if (loc && !(j.location||'').toLowerCase().includes(loc)) return false;
-    if (q && !(j.title+j.description+j.category).toLowerCase().includes(q)) return false;
+    if (q && !((j.title||'')+(j.description||'')+(j.category||'')+(j.location||'')+(j.employer_name||'')).toLowerCase().includes(q)) return false;
     if (parseFloat(j.salary) < salMin || parseFloat(j.salary) > salMax) return false;
     if (durations.length && !durations.some(d => (j.duration||'').toLowerCase().includes(d))) return false;
     if (statuses.length && !statuses.includes((j.status||'open').toLowerCase())) return false;
@@ -694,6 +694,8 @@ function renderPage(page) {
             onclick="event.stopPropagation();openApply(${job.job_id},\`${esc(job.title)}\`,\`${pay}\`,\`${icon}\`)">
             Apply Now
           </button>
+          <button class="report-btn" title="Report this job"
+            onclick="event.stopPropagation();reportJob(${job.job_id}, ${job.employer_id || 0})">⚑ Report</button>
         </div>
       </div>`;
   }).join('');
@@ -899,7 +901,56 @@ function toggleMobileNav() {
 checkSession();
 readURLParams();
 loadJobs();
+
+/* ── Report / block / notifications ─────────── */
+function reportJob(jobId, employerId) {
+  if (!localStorage.getItem('karmo_name')) { alert('Please sign in to report.'); location.href='login.html'; return; }
+  const reason = prompt('Why are you reporting this job? (e.g. unsafe, scam, inappropriate)');
+  if (!reason) return;
+  const fd = new FormData();
+  fd.append('job_id', jobId); fd.append('reported_user_id', employerId || 0); fd.append('reason', reason);
+  fetch(API + '/report.php', { method:'POST', body:fd, credentials:'include' })
+    .then(r=>r.json()).then(res=>alert(res.message || 'Report submitted.'))
+    .catch(()=>alert('Could not submit report.'));
+}
+function blockUser(userId) {
+  if (!confirm('Block this user? They will no longer be able to message you.')) return;
+  const fd = new FormData(); fd.append('blocked_id', userId);
+  fetch(API + '/block_user.php', { method:'POST', body:fd, credentials:'include' })
+    .then(r=>r.json()).then(res=>alert(res.message || 'Done.'))
+    .catch(()=>alert('Could not block user.'));
+}
 </script>
 
+
+<!-- In-app notifications -->
+<script>
+(function(){
+  if (!localStorage.getItem('karmo_name')) return;
+  var ctas = document.querySelector('.nav-ctas'); if (!ctas) return;
+  var wrap = document.createElement('span'); wrap.className='notif-wrap';
+  wrap.innerHTML = '<button class="notif-btn" id="notifBtn" aria-label="Notifications">🔔<span class="notif-count" id="notifCount"></span></button><div class="notif-panel" id="notifPanel"></div>';
+  ctas.insertBefore(wrap, ctas.firstChild);
+  var panel = wrap.querySelector('#notifPanel'), count = wrap.querySelector('#notifCount');
+  function esc(s){ var d=document.createElement('div'); d.textContent=s||''; return d.innerHTML; }
+  function load(){
+    fetch(API + '/notifications.php', { credentials:'include' }).then(function(r){return r.json();}).then(function(res){
+      if (!res.success) return;
+      count.textContent = res.unread; count.style.display = res.unread ? 'block' : 'none';
+      panel.innerHTML = res.notifications.length ? res.notifications.map(function(n){
+        return '<div class="notif-item'+(n.is_read==0?' unread':'')+'"><strong>'+esc(n.title)+'</strong>'+(n.body?'<div>'+esc(n.body)+'</div>':'')+'<small>'+esc(n.created_at)+'</small></div>';
+      }).join('') : '<div class="notif-item">No notifications yet.</div>';
+    }).catch(function(){});
+  }
+  wrap.querySelector('#notifBtn').addEventListener('click', function(e){
+    e.stopPropagation(); panel.classList.toggle('show');
+    if (panel.classList.contains('show')) {
+      fetch(API + '/notifications.php', { method:'POST', credentials:'include' }).then(load).catch(function(){});
+    }
+  });
+  document.addEventListener('click', function(){ panel.classList.remove('show'); });
+  load(); setInterval(load, 60000);
+})();
+</script>
 </body>
 </html>

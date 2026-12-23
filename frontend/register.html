@@ -88,11 +88,35 @@
     <!-- Age — only for teens -->
     <div class="form-group" id="ageGroup">
       <label>Your Age</label>
-      <select id="age">
+      <select id="age" onchange="updateGuardianVisibility()">
         <option value="">Select your age</option>
         <option>13</option><option>14</option><option>15</option><option>16</option>
         <option>17</option><option>18</option><option>19</option>
       </select>
+    </div>
+
+    <!-- Date of birth (age verification) -->
+    <div class="form-group" id="dobGroup">
+      <label>Date of Birth</label>
+      <input type="date" id="dob" onchange="updateGuardianVisibility()"/>
+      <div style="font-size:11px;color:var(--muted);margin-top:4px;">Used to verify your age. Teen accounts are for ages 13–19.</div>
+    </div>
+
+    <!-- Guardian consent — required under 18 -->
+    <div class="guardian-box" id="guardianBox" style="display:none;">
+      <label style="display:block;font-size:13px;font-weight:600;margin-bottom:10px;">Guardian consent (required under 18)</label>
+      <div class="form-group">
+        <label>Guardian Name</label>
+        <input type="text" id="guardianName" placeholder="Parent / guardian full name"/>
+      </div>
+      <div class="form-group">
+        <label>Guardian Phone</label>
+        <input type="tel" id="guardianPhone" placeholder="01XXXXXXXXX"/>
+      </div>
+      <div style="display:flex;align-items:flex-start;gap:10px;">
+        <input type="checkbox" id="guardianConsent" style="margin-top:3px;accent-color:var(--green);"/>
+        <label for="guardianConsent" style="font-size:13px;color:var(--muted);cursor:pointer;">My parent/guardian knows about this account and consents to me using KarmoBD.</label>
+      </div>
     </div>
 
     <!-- Password -->
@@ -148,6 +172,23 @@ function selectRole(role) {
   document.getElementById('roleteen').classList.toggle('selected', role === 'teen');
   document.getElementById('roleemployer').classList.toggle('selected', role === 'employer');
   document.getElementById('ageGroup').style.display = role === 'teen' ? 'block' : 'none';
+  updateGuardianVisibility();
+}
+
+function currentAge() {
+  const dob = document.getElementById('dob').value;
+  if (dob) {
+    const b = new Date(dob), t = new Date();
+    let a = t.getFullYear() - b.getFullYear();
+    if (t < new Date(t.getFullYear(), b.getMonth(), b.getDate())) a--;
+    return a;
+  }
+  return parseInt(document.getElementById('age').value || '0', 10);
+}
+function updateGuardianVisibility() {
+  const role = document.getElementById('role').value;
+  const age = currentAge();
+  document.getElementById('guardianBox').style.display = (role === 'teen' && age > 0 && age < 18) ? 'block' : 'none';
 }
 
 function togglePw(id, btn) {
@@ -200,7 +241,15 @@ function register() {
   if (!fname || !lname) return showAlert('error', 'Please enter your full name.');
   if (!email || !email.includes('@')) return showAlert('error', 'Please enter a valid email address.');
   if (!phone || phone.length < 11) return showAlert('error', 'Please enter a valid 11-digit phone number.');
-  if (role === 'teen' && !age) return showAlert('error', 'Please select your age.');
+  const dob = document.getElementById('dob').value;
+  const ageNum = currentAge();
+  if (role === 'teen' && !age && !dob) return showAlert('error', 'Please select your age or enter your date of birth.');
+  if (role === 'teen' && (ageNum < 13 || ageNum > 19)) return showAlert('error', 'Teen accounts are for ages 13-19.');
+  if (role === 'teen' && ageNum < 18) {
+    if (!document.getElementById('guardianName').value.trim()) return showAlert('error', 'Please enter your guardian\'s name.');
+    if (document.getElementById('guardianPhone').value.replace(/\D/g,'').length < 11) return showAlert('error', 'Please enter a valid guardian phone number.');
+    if (!document.getElementById('guardianConsent').checked) return showAlert('error', 'Guardian consent is required under 18.');
+  }
   if (password.length < 8) return showAlert('error', 'Password must be at least 8 characters.');
   if (password !== confirm) return showAlert('error', 'Passwords do not match.');
   if (!terms) return showAlert('error', 'Please agree to the Terms of Service to continue.');
@@ -216,6 +265,10 @@ function register() {
   fd.append('password', password);
   fd.append('age', age || 0);
   fd.append('role', role);
+  fd.append('date_of_birth', dob);
+  fd.append('guardian_name', document.getElementById('guardianName').value.trim());
+  fd.append('guardian_phone', document.getElementById('guardianPhone').value.trim());
+  fd.append('guardian_consent', document.getElementById('guardianConsent').checked ? 1 : 0);
 
   fetch(API + '/register.php', { method: 'POST', body: fd, credentials: 'include' })
     .then(r => r.json())
