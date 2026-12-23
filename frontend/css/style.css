@@ -960,3 +960,51 @@ footer strong { color: rgba(255,255,255,0.8); }
 .skeleton-line.short { width: 40%; }
 .skeleton-line.medium { width: 65%; }
 .skeleton-line.full { width: 100%; }
+
+
+/* ─── MOBILE / RESPONSIVE IMPROVEMENTS ─────────────────────────────── */
+html, body { overflow-x: hidden; }
+img, video, iframe { max-width: 100%; height: auto; }
+table { display: block; width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.jobs-grid { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
+.filter-row { overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.filter-row::-webkit-scrollbar { display: none; }
+.filter-chip { flex: 0 0 auto; min-height: 40px; }
+.btn, button, select, input, textarea { min-height: 40px; }
+input, select, textarea { font-size: 16px; } /* prevents iOS auto-zoom on focus */
+.modal { width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; }
+.jobs-search-row { flex-wrap: wrap; }
+.jobs-search-row .search-bar { flex: 1 1 220px; min-width: 0; }
+.jobs-search-row select { flex: 1 1 160px; min-width: 0; }
+.job-list-card { flex-wrap: wrap; }
+.jlc-body { min-width: 0; flex: 1 1 200px; }
+.jlc-title, .jlc-meta { overflow-wrap: anywhere; }
+@media (max-width: 768px) {
+  .navbar { padding: 0 12px; gap: 8px; }
+  .nav-ctas { gap: 6px; }
+  .nav-ctas .btn { padding: 8px 12px; font-size: 13px; }
+  .form-page { padding: 16px 12px 40px; }
+  .form-card { padding: 24px 18px; width: 100%; }
+  .role-selector { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .jlc-right { flex-direction: row; align-items: center; justify-content: space-between; width: 100%; }
+  .toast { left: 16px; right: 16px; bottom: 16px; }
+}
+@media (max-width: 420px) {
+  .grid-4, .stats-row { grid-template-columns: 1fr 1fr; }
+  .role-selector { grid-template-columns: 1fr; }
+  .logo-text { font-size: 18px; }
+  h1 { font-size: 26px; }
+}
+
+/* ─── NOTIFICATIONS / SAFETY UI ────────────────────────────────────── */
+.notif-wrap { position: relative; display: inline-block; }
+.notif-btn { position: relative; background: none; border: 1.5px solid var(--border); border-radius: 999px; padding: 6px 12px; cursor: pointer; font-size: 14px; }
+.notif-count { position: absolute; top: -6px; right: -6px; background: var(--red, #DC2626); color: #fff; border-radius: 999px; font-size: 11px; min-width: 18px; height: 18px; line-height: 18px; text-align: center; padding: 0 4px; display: none; }
+.notif-panel { position: absolute; right: 0; top: calc(100% + 8px); width: min(340px, calc(100vw - 24px)); max-height: 60dvh; overflow-y: auto; background: #fff; border: 1.5px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-lg); z-index: 200; display: none; }
+.notif-panel.show { display: block; }
+.notif-item { padding: 12px 14px; border-bottom: 1px solid var(--border-gray); font-size: 13px; }
+.notif-item.unread { background: var(--green-light); }
+.notif-item small { color: var(--muted); display: block; margin-top: 2px; }
+.report-btn { background: none; border: none; color: var(--muted); font-size: 12px; cursor: pointer; padding: 4px; min-height: 32px; }
+.report-btn:hover { color: var(--red, #DC2626); }
+.guardian-box { border: 1.5px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 20px; background: var(--green-light); }
