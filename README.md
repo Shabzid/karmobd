@@ -25,5 +25,7 @@ Built as a CSE299 project at North South University.
 1. Install XAMPP (or any Apache + PHP + MySQL stack).
 2. Copy this project into your web root (e.g. `htdocs/karmobd`).
 3. Start Apache and MySQL.
-4. The backend connects to MySQL on `localhost` as `root` with no password by default (`backend/db.php`) and creates the `karmobd` database automatically.
-5. Open `frontend/index.html` through your local server.
+4. Import `schema.sql` into MySQL (e.g. `mysql -u root < schema.sql`) — this creates the `karmobd` database and all tables. No seed accounts are included.
+5. The backend connects to MySQL on `localhost` as `root` with no password by default (`backend/db.php`); change this for any non-local use.
+6. Set the admin credentials via environment variables `KARMOBD_ADMIN_EMAIL` and `KARMOBD_ADMIN_PASSWORD` (admin login stays disabled until the password variable is set). Never commit real credentials.
+7. Open `frontend/index.html` through your local server.
