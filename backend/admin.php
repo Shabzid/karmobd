@@ -8,7 +8,8 @@ header("Access-Control-Allow-Methods: POST, GET");
 include "db.php";
 
 // Admin auth check — using a simple session flag set by this file's own login
-$ADMIN_PASSWORD = "karmoAdmin2025!"; // change this
+$ADMIN_EMAIL = getenv('KARMOBD_ADMIN_EMAIL') ?: 'admin@example.com'; // set KARMOBD_ADMIN_EMAIL
+$ADMIN_PASSWORD = getenv('KARMOBD_ADMIN_PASSWORD') ?: ''; // set KARMOBD_ADMIN_PASSWORD; login disabled until set // change this
 
 /* ── POST /admin.php?action=login ─────────────── */
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
@@ -17,7 +18,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     if ($action === 'login') {
         $pw = trim($_POST['password'] ?? '');
         $em = trim($_POST['email']    ?? '');
-        if ($em === 'admin@karmobd.com' && $pw === $ADMIN_PASSWORD) {
+        if ($ADMIN_PASSWORD !== '' && $em === $ADMIN_EMAIL && hash_equals($ADMIN_PASSWORD, $pw)) {
             $_SESSION['admin'] = true;
             echo json_encode(["success" => true]);
         } else {
